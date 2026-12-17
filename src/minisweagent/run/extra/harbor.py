@@ -103,7 +103,9 @@ class HostMiniSweAgent(BaseAgent):
 
     async def run(self, instruction: str, environment: BaseEnvironment, context: AgentContext) -> None:
         loop = asyncio.get_running_loop()
-        config = copy.deepcopy(self.mini_config)
+        # Routers such as vllm-router keep the calls of one session on one engine, where its prefix is cached
+        session = {"model": {"model_kwargs": {"extra_headers": {"X-Session-ID": self.session_id}}}}
+        config = copy.deepcopy(recursive_merge(session if self.session_id else None, self.mini_config))
         path = self.logs_dir / "mini-swe-agent.trajectory.json"
         config.get("environment", {}).pop("environment_class", None)
         env = HarborEnvironment(harbor_environment=environment, loop=loop, **config.get("environment", {}))
