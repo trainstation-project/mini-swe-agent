@@ -1,0 +1,27 @@
+# Settings for terminal tasks (e.g. Terminal-Bench) run through Harbor with a local model served by vLLM.
+# It should be used together with the base mini config:
+#
+# Usage (Harbor agent kwargs, see minisweagent.run.extra.harbor):
+#   config_file: [mini, terminal]
+agent:
+  step_limit: 250
+  cost_limit: 0
+  max_consecutive_format_errors: 0
+environment:
+  timeout: 120
+model:
+  cost_tracking: ignore_errors
+  reject_truncated_tool_calls: true
+  model_kwargs:
+    temperature: 1.0
+    top_p: 1.0
+    max_tokens: 8192
+    # litellm's default of 600 s is shorter than a long reply on a busy server
+    timeout: 3600
+    extra_body:
+      # vLLM fills unset sampling values from the model's generation_config.json; -1 turns top_k off
+      top_k: -1
+      min_p: 0.0
+      chat_template_kwargs:
+        reasoning_effort: high
+        preserve_thinking: true
