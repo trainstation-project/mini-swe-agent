@@ -13,6 +13,7 @@ from minisweagent.models.utils.actions_toolcall_response import (
     format_toolcall_observation_messages,
     parse_toolcall_actions_response,
 )
+from minisweagent.models.utils.on_policy import keep_rejected_response
 from minisweagent.models.utils.retry import retry
 
 logger = logging.getLogger("litellm_response_model")
@@ -68,6 +69,12 @@ class LitellmResponseModel(LitellmModel):
                 )
             except Exception:
                 e.messages[0]["extra"]["response"] = repr(response)
+            if self.config.on_policy_history:
+                keep_rejected_response(
+                    e,
+                    response.model_dump() if hasattr(response, "model_dump") else dict(response),
+                    self.config.not_executed_message,
+                )
             raise
         message = response.model_dump() if hasattr(response, "model_dump") else dict(response)
         message["extra"] = {
@@ -82,6 +89,7 @@ class LitellmResponseModel(LitellmModel):
             getattr(response, "output", []),
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": finish_reason_from_responses_api(response)},
+            reject_truncated=self.config.reject_truncated_tool_calls,
         )
 
     def format_observation_messages(

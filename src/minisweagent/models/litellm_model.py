@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 import litellm
-from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
 from minisweagent.models import GLOBAL_MODEL_STATS
@@ -18,13 +17,14 @@ from minisweagent.models.utils.actions_toolcall import (
 )
 from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinking_blocks
 from minisweagent.models.utils.cache_control import set_cache_control
+from minisweagent.models.utils.on_policy import OnPolicyConfig, keep_rejected_reply
 from minisweagent.models.utils.openai_multimodal import expand_multimodal_content
 from minisweagent.models.utils.retry import retry
 
 logger = logging.getLogger("litellm_model")
 
 
-class LitellmModelConfig(BaseModel):
+class LitellmModelConfig(OnPolicyConfig):
     model_name: str
     """Model name. Highly recommended to include the provider in the model name, e.g., `anthropic/claude-sonnet-4-5-20250929`."""
     model_kwargs: dict[str, Any] = {}
@@ -95,6 +95,8 @@ class LitellmModel:
                 # model_dump failed (e.g. unserializable object); fall back to repr
                 # so the spec contract ("response MUST be persisted") holds unconditionally.
                 e.messages[0]["extra"]["response"] = repr(response)
+            if self.config.on_policy_history:
+                keep_rejected_reply(e, response.choices[0].message.model_dump(), self.config.not_executed_message)
             raise
         message = response.choices[0].message.model_dump()
         message["extra"] = {
@@ -132,6 +134,7 @@ class LitellmModel:
             tool_calls,
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": response.choices[0].finish_reason},
+            reject_truncated=self.config.reject_truncated_tool_calls,
         )
 
     def format_message(self, **kwargs) -> dict:

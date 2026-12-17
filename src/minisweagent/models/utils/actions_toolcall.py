@@ -27,14 +27,24 @@ BASH_TOOL = {
 }
 
 
+TRUNCATED_TOOL_CALL = (
+    "The response reached the output token limit inside a tool call, so the call is incomplete. "
+    "None of the tool calls of this response were executed."
+)
+
+
 def parse_toolcall_actions(
-    tool_calls: list, *, format_error_template: str, template_kwargs: dict | None = None
+    tool_calls: list,
+    *,
+    format_error_template: str,
+    template_kwargs: dict | None = None,
+    reject_truncated: bool = False,
 ) -> list[dict]:
     """Parse tool calls from the response. Raises FormatError if unknown tool or invalid args.
 
     ``template_kwargs`` are extra variables exposed to ``format_error_template`` (e.g.
     ``{"finish_reason": ...}`` so a template can distinguish a real format mistake from a
-    ``max_tokens`` truncation).
+    ``max_tokens`` truncation). ``reject_truncated`` also rejects a truncated response with tool calls.
     """
     template_kwargs = template_kwargs or {}
     if not tool_calls:
@@ -51,6 +61,7 @@ def parse_toolcall_actions(
             }
         )
     actions = []
+    truncated = reject_truncated and template_kwargs.get("finish_reason") == "length"
     for tool_call in tool_calls:
         error_msg = ""
         args = {}
@@ -62,6 +73,8 @@ def parse_toolcall_actions(
             error_msg += f"Unknown tool '{tool_call.function.name}'."
         if not isinstance(args, dict) or "command" not in args:
             error_msg += "Missing 'command' argument in bash tool call."
+        if truncated and not error_msg and tool_call is tool_calls[-1]:
+            error_msg = TRUNCATED_TOOL_CALL
         if error_msg:
             raise FormatError(
                 {
@@ -69,7 +82,7 @@ def parse_toolcall_actions(
                     "content": Template(format_error_template, undefined=StrictUndefined).render(
                         actions=[], error=error_msg.strip(), has_tool_calls=True, **template_kwargs
                     ),
-                    "extra": {"interrupt_type": "FormatError"},
+                    "extra": {"interrupt_type": "FormatError", "tool_call_id": tool_call.id},
                 }
             )
         actions.append({"command": args["command"], "tool_call_id": tool_call.id})

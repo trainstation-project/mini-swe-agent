@@ -18,6 +18,8 @@ import pytest
 
 from minisweagent.exceptions import FormatError
 
+# on_policy_history=False: these tests check the error message alone, with mocked responses
+
 # --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
@@ -88,7 +90,7 @@ def test_litellm_model_format_error_persists_response() -> None:
     serialized = {"id": "resp_1", "choices": [{"message": {"tool_calls": [{"function": {"name": "unknown_tool"}}]}}]}
     response.model_dump.return_value = serialized
 
-    model = LitellmModel(model_name="test/model")
+    model = LitellmModel(model_name="test/model", on_policy_history=False)
 
     with (
         patch.object(LitellmModel, "_query", return_value=response),
@@ -220,7 +222,7 @@ def test_portkey_model_format_error_persists_response(monkeypatch: pytest.Monkey
     response.model_dump.return_value = serialized
 
     with patch("minisweagent.models.portkey_model.Portkey"):
-        model = PortkeyModel(model_name="gpt-4o")
+        model = PortkeyModel(model_name="gpt-4o", on_policy_history=False)
 
     with (
         patch.object(PortkeyModel, "_query", return_value=response),
@@ -311,7 +313,7 @@ def test_persisted_response_round_trips_through_json() -> None:
     response.choices[0].message.tool_calls = [_bad_tool_call_mock()]
     response.model_dump.return_value = {"id": "abc", "nested": {"k": "v"}}
 
-    model = LitellmModel(model_name="test/model")
+    model = LitellmModel(model_name="test/model", on_policy_history=False)
 
     with (
         patch.object(LitellmModel, "_query", return_value=response),
@@ -367,7 +369,7 @@ def test_litellm_textbased_model_format_error_persists_response() -> None:
     serialized = {"id": "resp_txt", "choices": [{"message": {"content": "no backtick block here"}}]}
     response.model_dump.return_value = serialized
 
-    model = LitellmTextbasedModel(model_name="test/model")
+    model = LitellmTextbasedModel(model_name="test/model", on_policy_history=False)
 
     with (
         patch.object(LitellmTextbasedModel, "_query", return_value=response),
@@ -428,7 +430,7 @@ def test_format_error_not_swallowed_when_model_dump_raises() -> None:
     # Simulate model_dump raising regardless of kwargs.
     response.model_dump.side_effect = TypeError("unserializable object")
 
-    model = LitellmModel(model_name="test/model")
+    model = LitellmModel(model_name="test/model", on_policy_history=False)
 
     with (
         patch.object(LitellmModel, "_query", return_value=response),
@@ -455,7 +457,7 @@ def test_litellm_response_model_format_error_not_swallowed_when_model_dump_raise
     response.output = [{"type": "function_call", "call_id": "call_xyz", "name": "unknown_tool", "arguments": "{}"}]
     response.model_dump.side_effect = TypeError("unserializable object")
 
-    model = LitellmResponseModel(model_name="test/model")
+    model = LitellmResponseModel(model_name="test/model", on_policy_history=False)
 
     with (
         patch.object(LitellmResponseModel, "_query", return_value=response),
@@ -485,7 +487,7 @@ def test_portkey_model_format_error_not_swallowed_when_model_dump_raises(
     response.model_dump.side_effect = TypeError("unserializable object")
 
     with patch("minisweagent.models.portkey_model.Portkey"):
-        model = PortkeyModel(model_name="gpt-4o")
+        model = PortkeyModel(model_name="gpt-4o", on_policy_history=False)
 
     with (
         patch.object(PortkeyModel, "_query", return_value=response),
@@ -514,7 +516,7 @@ def test_portkey_response_model_format_error_not_swallowed_when_model_dump_raise
     response.model_dump.side_effect = TypeError("unserializable object")
 
     with patch("minisweagent.models.portkey_response_model.Portkey"):
-        model = PortkeyResponseAPIModel(model_name="gpt-4o")
+        model = PortkeyResponseAPIModel(model_name="gpt-4o", on_policy_history=False)
 
     with (
         patch.object(PortkeyResponseAPIModel, "_query", return_value=response),

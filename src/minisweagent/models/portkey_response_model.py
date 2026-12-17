@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any, Literal
 
 import litellm
-from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
 from minisweagent.models import GLOBAL_MODEL_STATS
@@ -16,6 +15,7 @@ from minisweagent.models.utils.actions_toolcall_response import (
     format_toolcall_observation_messages,
     parse_toolcall_actions_response,
 )
+from minisweagent.models.utils.on_policy import OnPolicyConfig, keep_rejected_response
 from minisweagent.models.utils.retry import retry
 
 logger = logging.getLogger("portkey_response_model")
@@ -28,7 +28,7 @@ except ImportError:
     )
 
 
-class PortkeyResponseAPIModelConfig(BaseModel):
+class PortkeyResponseAPIModelConfig(OnPolicyConfig):
     model_name: str
     model_kwargs: dict[str, Any] = {}
     litellm_model_registry: Path | str | None = os.getenv("LITELLM_MODEL_REGISTRY_PATH")
@@ -111,6 +111,12 @@ class PortkeyResponseAPIModel:
                 )
             except Exception:
                 e.messages[0]["extra"]["response"] = repr(response)
+            if self.config.on_policy_history:
+                keep_rejected_response(
+                    e,
+                    response.model_dump() if hasattr(response, "model_dump") else dict(response),
+                    self.config.not_executed_message,
+                )
             raise
         message = response.model_dump() if hasattr(response, "model_dump") else dict(response)
         message["extra"] = {
@@ -127,6 +133,7 @@ class PortkeyResponseAPIModel:
             output,
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": finish_reason_from_responses_api(response)},
+            reject_truncated=self.config.reject_truncated_tool_calls,
         )
 
     def _calculate_cost(self, response) -> dict[str, float]:
