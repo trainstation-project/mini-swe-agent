@@ -108,6 +108,7 @@ nav:
       - "BubblewrapEnvironment": "reference/environments/bubblewrap.md"
       - "ContreeEnvironment": "reference/environments/contree.md"
       - "SwerexModalEnvironment": "reference/environments/swerex_modal.md"
+      - "HarborEnvironment": "reference/environments/harbor.md"
     - Run Scripts:
       - "Hello World": "reference/run/hello_world.md"
       - "mini": "reference/run/mini.md"
@@ -117,6 +118,7 @@ nav:
       - "SWE-bench (batch)": "reference/run/swebench.md"
       - "SWE-bench (single)": "reference/run/swebench_single.md"
       - "ProgramBench": "reference/run/programbench.md"
+      - "Harbor": "reference/run/harbor.md"
   - Blog: https://www.swebench.com/blog.html
   - Leaderboard: https://swebench.com
 plugins:

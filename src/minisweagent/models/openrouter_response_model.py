@@ -19,6 +19,7 @@ from minisweagent.models.utils.actions_toolcall_response import (
     format_toolcall_observation_messages,
     parse_toolcall_actions_response,
 )
+from minisweagent.models.utils.on_policy import keep_rejected_response
 from minisweagent.models.utils.retry import retry
 
 logger = logging.getLogger("openrouter_response_model")
@@ -93,6 +94,8 @@ class OpenRouterResponseModel(OpenRouterModel):
         except FormatError as e:
             e.messages[0]["extra"].update(cost_output)
             e.messages[0]["extra"]["response"] = dict(response)
+            if self.config.on_policy_history:
+                keep_rejected_response(e, response, self.config.not_executed_message)
             raise
         message = dict(response)
         message["extra"] = {
@@ -107,6 +110,7 @@ class OpenRouterResponseModel(OpenRouterModel):
             response.get("output", []),
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": finish_reason_from_responses_api(response)},
+            reject_truncated=self.config.reject_truncated_tool_calls,
         )
 
     def format_message(self, **kwargs) -> dict:

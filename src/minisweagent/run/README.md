@@ -8,3 +8,5 @@
 ## Extras
 
 * `extra/swebench.py` - Benchmark the performance of the `default.py` agent.
+* `extra/harbor.py` - Run the `default.py` agent on Harbor tasks, with its commands executed in the Harbor sandbox.
+* `extra/harbor_check.py` - Check the trajectories of a Harbor job.

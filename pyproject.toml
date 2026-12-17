@@ -81,6 +81,10 @@ contree = [
     "contree-sdk>=0.2.0",
 ]
 
+harbor = [
+    "harbor>=0.27.0; python_version >= '3.12'",
+]
+
 [project.urls]
 Documentation = "https://mini-swe-agent.com/latest/"
 Repository = "https://github.com/SWE-agent/mini-swe-agent"

@@ -30,3 +30,5 @@ On top, there are a few more specialized environment classes that you can use:
 
 * **`contree`** ([`ContreeEnvironment`](../reference/environments/contree.md)) - Uses [ConTree](https://contree.dev/) for safe code execution sandboxing. Platform that built for agents and supports Git-like execution.
 
+* **`harbor`** ([`HarborEnvironment`](../reference/environments/harbor.md)) - Executes commands in a [Harbor](https://github.com/harbor-framework/harbor) sandbox while the agent runs on the host. Used by the [Harbor agent](../reference/run/harbor.md).
+

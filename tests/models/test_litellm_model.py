@@ -75,6 +75,7 @@ class TestLitellmModel:
         model = LitellmModel(
             model_name="gpt-4",
             format_error_template="{% if finish_reason == 'length' %}cut off{% else %}{{ error }}{% endif %}",
+            on_policy_history=False,
         )
         with pytest.raises(FormatError) as exc:
             model.query([{"role": "user", "content": "test"}])

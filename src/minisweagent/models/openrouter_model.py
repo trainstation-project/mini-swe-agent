@@ -5,7 +5,6 @@ import time
 from typing import Any, Literal
 
 import requests
-from pydantic import BaseModel
 
 from minisweagent.exceptions import FormatError
 from minisweagent.models import GLOBAL_MODEL_STATS
@@ -16,13 +15,14 @@ from minisweagent.models.utils.actions_toolcall import (
 )
 from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinking_blocks
 from minisweagent.models.utils.cache_control import set_cache_control
+from minisweagent.models.utils.on_policy import OnPolicyConfig, keep_rejected_reply
 from minisweagent.models.utils.openai_multimodal import expand_multimodal_content
 from minisweagent.models.utils.retry import retry
 
 logger = logging.getLogger("openrouter_model")
 
 
-class OpenRouterModelConfig(BaseModel):
+class OpenRouterModelConfig(OnPolicyConfig):
     model_name: str
     model_kwargs: dict[str, Any] = {}
     set_cache_control: Literal["default_end"] | None = None
@@ -106,6 +106,8 @@ class OpenRouterModel:
             e.messages[0]["extra"].update(cost_output)
             # dict(response) is a shallow copy; the original response object is not mutated.
             e.messages[0]["extra"]["response"] = dict(response)
+            if self.config.on_policy_history:
+                keep_rejected_reply(e, response["choices"][0]["message"], self.config.not_executed_message)
             raise
         message = dict(response["choices"][0]["message"])
         message["extra"] = {
@@ -137,6 +139,7 @@ class OpenRouterModel:
             tool_calls,
             format_error_template=self.config.format_error_template,
             template_kwargs={"finish_reason": response["choices"][0].get("finish_reason")},
+            reject_truncated=self.config.reject_truncated_tool_calls,
         )
 
     def format_message(self, **kwargs) -> dict:
